@@ -779,6 +779,14 @@ let adminMonth;
 let adminSelectedDate='';
 let personalSearchName='';
 let personalSearchActive=false;
+let adminAttendanceData=null;
+
+function showPersonalAdminCalendar(name){
+  if(!adminAttendanceData) return;
+  if(!(adminAttendanceData.memberNames||[]).includes(name)) throw Error('회원을 찾을 수 없습니다. 이름을 확인하세요.');
+  const dates=Object.keys(adminAttendanceData.attendance||{}).filter(date=>(adminAttendanceData.attendance[date].names||[]).includes(name));
+  renderPersonalAdminCalendar({name:name,year:adminYear,month:adminMonth,count:dates.length,dates:dates});
+}
 
 function searchPersonal(){
   const input=document.getElementById('personalSearch');
@@ -787,19 +795,19 @@ function searchPersonal(){
     personalSearchName=''; personalSearchActive=false; input.value='';
     btn.dataset.clear='0'; btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     document.getElementById('personalSearchResult').textContent='';
-    loadAdminCalendar(); return;
+    if(adminAttendanceData) renderAdminCalendar(adminAttendanceData); else loadAdminCalendar();
+    return;
   }
   const name=input.value.trim();
   if(!name){alert('이름을 입력하세요.');return;}
   personalSearchName=name; personalSearchActive=true;
-  google.script.run.withSuccessHandler(renderPersonalAdminCalendar)
-    .withFailureHandler(err).getPersonalMorningCalendar(name,adminYear,adminMonth);
+  if(!adminAttendanceData){loadAdminCalendar();return;}
+  try { showPersonalAdminCalendar(name); }
+  catch(e) { personalSearchName=''; personalSearchActive=false; alert(e.message); }
 }
 
 function refreshPersonalSearch(){
-  if(!personalSearchName)return;
-  google.script.run.withSuccessHandler(renderPersonalAdminCalendar)
-    .withFailureHandler(err).getPersonalMorningCalendar(personalSearchName,adminYear,adminMonth);
+  if(personalSearchName) loadAdminCalendar();
 }
 
 function renderPersonalAdminCalendar(data){
@@ -861,6 +869,7 @@ function loadAdminCalendar(){
 }
 
 function renderAdminCalendar(data){
+  adminAttendanceData=data;
   document.getElementById('adminCalendarTitle').textContent=
     data.year+'년 '+data.month+'월';
 
@@ -907,29 +916,22 @@ function renderAdminCalendar(data){
   }
 
   document.getElementById('adminCalendar').innerHTML=html;
+  if(personalSearchName) showPersonalAdminCalendar(personalSearchName);
 }
 
 function selectAdminDate(date){
   adminSelectedDate=date;
-  loadAdminCalendar();
+  if(adminAttendanceData) renderAdminCalendar(adminAttendanceData);
 
   document.getElementById('adminSelectedDateTitle').textContent=
     date+' 아침기도모임 참석자';
 
-  google.script.run
-    .withSuccessHandler(names=>{
-      document.getElementById('adminAttendeeCount').textContent=
-        '참석자 '+names.length+'명';
-
-      document.getElementById('adminAttendees').innerHTML=
-        names.length
-          ?names.map(name=>
-            '<span class="person">'+esc(name)+'</span>'
-          ).join('')
-          :'<span class="muted">해당 날짜에 기록된 참석자가 없습니다.</span>';
-    })
-    .withFailureHandler(err)
-    .getMorningAttendees(date);
+  const names=(adminAttendanceData && adminAttendanceData.attendance &&
+    adminAttendanceData.attendance[date] && adminAttendanceData.attendance[date].names) || [];
+  document.getElementById('adminAttendeeCount').textContent='참석자 '+names.length+'명';
+  document.getElementById('adminAttendees').innerHTML=names.length
+    ?names.map(name=>'<span class="person">'+esc(name)+'</span>').join('')
+    :'<span class="muted">해당 날짜에 기록된 참석자가 없습니다.</span>';
 }
 
 /* =====================================
