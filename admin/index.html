@@ -388,17 +388,6 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
     </div>
 
     <div class="card">
-      <h3>회원 일괄등록</h3>
-      <p class="muted">한 줄에 한 명씩 입력하세요. 그룹이 모두 같으면 기본 그룹을 선택하고, 다른 그룹은 <code>이름,남청년</code> 또는 <code>이름,여청년</code> 형식으로 지정할 수 있습니다. 중복된 활성 회원 이름은 건너뜁니다.</p>
-      <div class="form-row">
-        <select id="bulkDefaultGroup"><option value="남청년">기본 그룹: 남청년</option><option value="여청년">기본 그룹: 여청년</option></select>
-      </div>
-      <textarea id="bulkMembers" rows="7" style="width:100%;padding:12px;border:1px solid #d9deea;border-radius:10px;font:inherit" placeholder="홍길동&#10;김순천,여청년"></textarea>
-      <div class="form-row"><button onclick="addMembersBatchUI()">일괄등록 및 QR 토큰 발급</button></div>
-      <div id="bulkMemberResult" class="muted" aria-live="polite"></div>
-    </div>
-
-    <div class="card">
       <h3>회원 목록</h3>
       <div id="memberList">불러오는 중...</div>
     </div>
@@ -552,7 +541,6 @@ const methodMap={
   getPersonalMorningCalendar:'personalCalendar',
   getMorningAttendees:'attendees',
   addMember:'addMember',
-  addMembersBatch:'bulkAddMembers',
   listMembers:'members',
   updateMember:'updateMember',
   reissueToken:'reissueToken',
@@ -622,9 +610,6 @@ runProxy=new Proxy({},{
       }
       else if(prop==='addMember'){
         params={name:args[0],group:args[1]};
-      }
-      else if(prop==='addMembersBatch'){
-        params={text:args[0],defaultGroup:args[1]};
       }
       else if(prop==='updateMember'){
         params={
@@ -972,31 +957,6 @@ function addMemberUI(){
     })
     .withFailureHandler(err)
     .addMember(name,document.getElementById('newGroup').value);
-}
-
-function addMembersBatchUI(){
-  const input=document.getElementById('bulkMembers');
-  const text=input.value.trim();
-  if(!text){alert('등록할 회원 이름을 입력하세요.');return;}
-  const count=text.split(/\r?\n/).filter(line=>line.trim()).length;
-  if(!confirm(count+'개 줄을 일괄등록할까요? 이미 등록된 활성 이름은 건너뜁니다.'))return;
-
-  const defaultGroup=document.getElementById('bulkDefaultGroup').value;
-  const result=document.getElementById('bulkMemberResult');
-  result.textContent='회원 등록 중...';
-  google.script.run
-    .withSuccessHandler(r=>{
-      result.textContent='등록 '+r.added+'명, 중복 건너뜀 '+r.skipped+'명. 회원 목록에서 각 QR을 확인할 수 있습니다.';
-      input.value='';
-      loadMembers();
-      loadStats();
-      loadDashboard();
-    })
-    .withFailureHandler(e=>{
-      result.textContent='';
-      err(e);
-    })
-    .addMembersBatch(text,defaultGroup);
 }
 
 function showQR(r){
