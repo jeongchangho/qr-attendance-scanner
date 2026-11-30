@@ -83,6 +83,7 @@ input,select{background:white;max-width:100%}
   gap:12px;
   margin:18px 0;
 }
+.admin-stat-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .stat{
   background:white;
   border:1px solid var(--line);
@@ -246,6 +247,7 @@ body{padding-bottom:90px}
 @media(max-width:650px){
   body{padding:15px 11px 40px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat{padding:14px}
   .stat .value{font-size:22px}
   .day{min-height:58px;padding:6px 2px}
@@ -314,7 +316,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
   <!-- 대시보드 -->
   <section id="dashboardPage" class="page active">
 
-    <div class="grid">
+    <div class="grid admin-stat-grid">
       <div class="stat">
         <div class="label">전체 활성 회원</div>
         <div class="value" id="adminTotal">-</div>
@@ -333,6 +335,11 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
       <div class="stat">
         <div class="label">이번달 아침기도모임 평균 참여율</div>
         <div class="value" id="adminMonthRate">-</div>
+        <div class="unit">%</div>
+      </div>
+      <div class="stat">
+        <div class="label" id="adminPreviousMonthRateLabel">전달 아침 평균 참여율</div>
+        <div class="value" id="adminPreviousMonthRate">-</div>
         <div class="unit">%</div>
       </div>
     </div>
@@ -766,6 +773,11 @@ function loadDashboard(){
 
       document.getElementById('adminMonthRate').textContent=
         Number(d.monthlyMorningRate).toFixed(1);
+
+      document.getElementById('adminPreviousMonthRateLabel').textContent=
+        d.previousMonthLabel+' 아침 평균 참여율';
+      document.getElementById('adminPreviousMonthRate').textContent=
+        Number(d.previousMonthMorningRate).toFixed(1);
     })
     .withFailureHandler(err)
     .getDashboardData();
