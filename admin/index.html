@@ -1060,7 +1060,7 @@ function loadStats(){
     people=people.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko'));
     const max=Math.max(1,...people.flatMap(m=>[Number(m.morning)||0,Number(m.evening)||0]));
     let html='<section class="gender-section"><button class="group-toggle" onclick="toggleGroup(\'stats'+kind+'\')"><span>'+title+' ('+people.length+'명)</span><span>⌄</span></button><div id="stats'+kind+'" class="group-content"><div class="gender-legend"><span><i class="gender-dot"></i>아침기도모임</span><span><i class="gender-dot evening"></i>수요일 저녁모임</span></div>';
-    people.forEach(m=>{const morning=Number(m.morning)||0,evening=Number(m.evening)||0;html+='<div class="gender-person"><div><b>'+esc(m.name)+'</b></div><div class="gender-bars"><div><div class="gender-track"><div class="gender-fill" style="width:'+(morning/max*100)+'%"></div></div><div class="muted">'+morning+'회</div></div><div><div class="gender-track"><div class="gender-fill evening" style="width:'+(evening/max*100)+'%"></div></div><div class="muted">'+evening+'회</div></div></div><b style="text-align:right">'+(morning+evening)+'회</b></div>';});
+    people.forEach(m=>{const morning=Number(m.morning)||0,evening=Number(m.evening)||0;html+='<div class="gender-person" data-token="'+esc(m.token)+'"><div><b>'+esc(m.name)+'</b></div><div class="gender-bars"><div><div class="gender-track"><div class="gender-fill" style="width:'+(morning/max*100)+'%"></div></div><div class="muted" data-count="morning" data-value="'+morning+'">'+morning+'회</div></div><div><div class="gender-track"><div class="gender-fill evening" style="width:'+(evening/max*100)+'%"></div></div><div class="muted" data-count="evening" data-value="'+evening+'">'+evening+'회</div></div></div><b data-count="total" style="text-align:right">'+(morning+evening)+'회</b></div>';});
     return html+'</div></section>';
   };
   google.script.run.withSuccessHandler(rows=>{
@@ -1068,6 +1068,27 @@ function loadStats(){
     const female=rows.filter(m=>m.group==='여청년');
     document.getElementById('memberStats').innerHTML=renderGroup('남청년',male,'male')+renderGroup('여청년',female,'female');
   }).withFailureHandler(err).getMemberStats();
+}
+
+function updateManualStats_(result,token,meeting,status){
+  if(!result||result.changed===null){loadStats();return;}
+  if(!result.changed)return;
+  const row=Array.from(document.querySelectorAll('.gender-person[data-token]')).find(el=>el.getAttribute('data-token')===token);
+  if(!row){loadStats();return;}
+  const type=meeting==='저녁'?'evening':'morning';
+  const cell=row.querySelector('[data-count="'+type+'"]');
+  if(!cell){loadStats();return;}
+  const value=Math.max(0,(Number(cell.dataset.value)||0)+(status==='출석'?1:-1));
+  cell.dataset.value=String(value);cell.textContent=value+'회';
+  const other=Number(row.querySelector('[data-count="'+(type==='morning'?'evening':'morning')+'"]').dataset.value)||0;
+  row.querySelector('[data-count="total"]').textContent=(value+other)+'회';
+  const allRows=Array.from(document.querySelectorAll('.gender-person'));
+  const max=Math.max(1,...allRows.flatMap(el=>['morning','evening'].map(kind=>Number(el.querySelector('[data-count="'+kind+'"]').dataset.value)||0)));
+  allRows.forEach(el=>{
+    const counts={morning:Number(el.querySelector('[data-count="morning"]').dataset.value)||0,evening:Number(el.querySelector('[data-count="evening"]').dataset.value)||0};
+    const fills=el.querySelectorAll('.gender-fill');
+    fills[0].style.width=(counts.morning/max*100)+'%';fills[1].style.width=(counts.evening/max*100)+'%';
+  });
 }
 
 /* =====================================
@@ -1106,9 +1127,9 @@ function saveManual(){
   ))return;
 
   google.script.run
-    .withSuccessHandler(()=>{
+    .withSuccessHandler(result=>{
       alert('출석기록을 수정했습니다.');
-      loadStats();
+      updateManualStats_(result,token,meeting,status);
     })
     .withFailureHandler(err)
     .setAttendance(token,date,meeting,status);
