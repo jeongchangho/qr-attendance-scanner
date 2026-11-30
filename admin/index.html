@@ -338,7 +338,7 @@ body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
         <div class="unit">%</div>
       </div>
       <div class="stat">
-        <div class="label" id="adminPreviousMonthRateLabel">전달 아침 평균 참여율</div>
+        <div class="label">저번달 아침기도모임 평균 참여율</div>
         <div class="value" id="adminPreviousMonthRate">-</div>
         <div class="unit">%</div>
       </div>
@@ -774,8 +774,6 @@ function loadDashboard(){
       document.getElementById('adminMonthRate').textContent=
         Number(d.monthlyMorningRate).toFixed(1);
 
-      document.getElementById('adminPreviousMonthRateLabel').textContent=
-        d.previousMonthLabel+' 아침 평균 참여율';
       document.getElementById('adminPreviousMonthRate').textContent=
         Number(d.previousMonthMorningRate).toFixed(1);
     })
