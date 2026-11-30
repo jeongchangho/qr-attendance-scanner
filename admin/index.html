@@ -1109,8 +1109,6 @@ function saveManual(){
     .withSuccessHandler(()=>{
       alert('출석기록을 수정했습니다.');
       loadStats();
-      loadDashboard();
-      loadAdminCalendar();
     })
     .withFailureHandler(err)
     .setAttendance(token,date,meeting,status);
